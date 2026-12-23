@@ -1,0 +1,29 @@
+[Unit]
+Description=ZenWatchtower local PowerShell collectors
+After=network-online.target watchtower-firewall.service
+ConditionPathExists=/run/wt-unlock/master
+ConditionPathExists=/etc/watchtower/ms.cred
+[Service]
+User=wtcollect
+Group=wtbox
+RuntimeDirectory=watchtower-ms
+RuntimeDirectoryMode=0750
+WorkingDirectory=/opt/watchtower
+Environment=HOME=/run/watchtower-ms
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+LoadCredentialEncrypted=ms.json:/etc/watchtower/ms.cred
+ExecStart=/opt/watchtower/.venv/bin/python -B -m watchtower.msworker
+Restart=on-failure
+RestartSec=8
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+InaccessiblePaths=/var/lib/watchtower /run/wt-unlock -/mnt/watchtower-history

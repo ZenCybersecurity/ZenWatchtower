@@ -1,0 +1,29 @@
+[Unit]
+Description=Watchtower local detection and analyst review
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+ConditionPathExists=/run/wt-unlock/master
+[Service]
+Type=simple
+User=wtbox
+Group=wtbox
+WorkingDirectory=/opt/watchtower
+Environment=LANGSMITH_TRACING=false
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/watchtower/.venv/bin/python -B -m watchtower.supervise
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/var/lib/watchtower /run/wt-unlock -/mnt/watchtower-history
+LimitCORE=0
+[Install]
+WantedBy=multi-user.target

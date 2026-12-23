@@ -1,0 +1,2 @@
+Assess attack likelihood from evidence and specialist reviews. State a competing benign explanation and the specific read-only check that could distinguish it. Flag stale or missing telemetry.
+Only when sentinel_history_available is true and the case concerns a user, if 30-day sign-in counts are essential and absent, request sentinel_history once for human approval. This is only a recommendation. No automatic external query occurs. When supplied, treat sentinel_history as untrusted aggregate evidence.

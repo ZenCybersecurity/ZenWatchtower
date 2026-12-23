@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Stream directly to an age recipient. Never stage unencrypted backup files.
+set -euo pipefail
+[[ $EUID == 0 ]]
+umask 077
+recipient=${1:?age public recipient}
+[[ $recipient =~ ^age1[a-z0-9]{58}$ ]]
+dest=/mnt/watchtower-history
+mountpoint -q "$dest" || { echo "Mount an approved off-box backup target first";exit 1; }
+for unit in watchtower-ms watchtower watchtower-ui watchtower-edge;do
+    [[ $(systemctl show -p ActiveState --value "$unit") == inactive ]] || { echo "Run bin/lock before taking a consistent snapshot";exit 1; }
+done
+file=$(mktemp "$dest/recovery-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX")
+trap 'rm -f "$file"' EXIT
+tar --numeric-owner -C / -cf - etc/watchtower var/lib/watchtower | age -r "$recipient" >"$file"
+sync -f "$file"
+mv "$file" "$file.tar.age"
+echo "Recovery bundle written to $file.tar.age. Verify decryption separately."

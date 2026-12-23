@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+systemctl is-active watchtower-ms watchtower watchtower-ui watchtower-edge watchtower-firewall
+for url in http://127.0.0.1:8000/health http://127.0.0.1:9184/metrics http://127.0.0.1:9090/-/ready http://127.0.0.1:3000/api/health;do
+    echo "$url";curl --max-time 10 -fsS "$url"; echo
+done
+nft list table inet watchtower
+ss -lntup
+/usr/local/bin/wt status
+/usr/local/bin/wt discover

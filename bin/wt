@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd /opt/watchtower
+ulimit -c 0
+if [[ ${1:-} == vault ]];then
+    [[ -t 0 && -t 1 ]] || { echo "Use a private terminal";exit 1; }
+    [[ $(findmnt -no FSTYPE -T /run/wt-unlock) == tmpfs ]] || exit 1
+    [[ -z $(swapon --noheadings --show=NAME | grep -v '^/dev/zram' || true) ]] || exit 1
+fi
+module=watchtower
+if [[ ${1:-} == vault ]];then module=watchtower.vault;shift;fi
+exec runuser -u wtbox -- env -i HOME=/var/lib/watchtower PATH=/usr/bin:/bin LANG=C.UTF-8 LANGSMITH_TRACING=false .venv/bin/python -B -m "$module" "$@"

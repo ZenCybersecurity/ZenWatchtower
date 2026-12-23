@@ -1,0 +1,71 @@
+test_atomic (test_box.Box.test_atomic) ... ok
+test_bad_webhook (test_box.Box.test_bad_webhook) ... ok
+test_baseline (test_box.Box.test_baseline) ... ok
+test_context_rotation (test_box.Box.test_context_rotation) ... ok
+test_dedup (test_box.Box.test_dedup) ... ok
+test_demo (test_box.Box.test_demo) ... ok
+test_edr (test_box.Box.test_edr) ... ok
+test_failure_success (test_box.Box.test_failure_success) ... ok
+test_html (test_box.Box.test_html) ... ok
+test_isolation (test_box.Box.test_isolation) ... ok
+test_late_waf (test_box.Box.test_late_waf) ... ok
+test_lease (test_box.Box.test_lease) ... ok
+test_no_invented_citation (test_box.Box.test_no_invented_citation) ... ok
+test_only_baselines_expire_without_archive (test_box.Box.test_only_baselines_expire_without_archive) ... ok
+test_outage_and_delivery (test_box.Box.test_outage_and_delivery) ... ok
+test_probe (test_box.Box.test_probe) ... ok
+test_relay_scope (test_box.Box.test_relay_scope) ... ok
+test_scope_and_inventory (test_box.Box.test_scope_and_inventory) ... ok
+test_split (test_box.Box.test_split) ... ok
+test_stale_review (test_box.Box.test_stale_review) ... ok
+test_two_step (test_box.Box.test_two_step) ... ok
+test_langchain_wire (test_box.Endpoint.test_langchain_wire) ... ok
+test_approved_workspace (test_direct.DirectTests.test_approved_workspace) ... ok
+test_backoff (test_direct.DirectTests.test_backoff) ... ok
+test_direct_commission_sentinel (test_direct.DirectTests.test_direct_commission_sentinel) ... ok
+test_duplicate_application (test_direct.DirectTests.test_duplicate_application) ... ok
+test_external_next_link (test_direct.DirectTests.test_external_next_link) ... ok
+test_graph_only (test_direct.DirectTests.test_graph_only) ... ok
+test_graph_time_window (test_direct.DirectTests.test_graph_time_window) ... ok
+test_handler_framing (test_direct.DirectTests.test_handler_framing) ... ok
+test_mcp_rejects_non_user (test_direct.DirectTests.test_mcp_rejects_non_user) ... ok
+test_mcp_scope_and_result (test_direct.DirectTests.test_mcp_scope_and_result) ... ok
+test_no_duplicate_source (test_direct.DirectTests.test_no_duplicate_source) ... ok
+test_no_events_after_denial (test_direct.DirectTests.test_no_events_after_denial) ... ok
+test_no_query_injection (test_direct.DirectTests.test_no_query_injection) ... ok
+test_no_secrets_in_metadata (test_direct.DirectTests.test_no_secrets_in_metadata) ... ok
+test_offline_migration (test_direct.DirectTests.test_offline_migration) ... ok
+test_profile_rotation_and_stale_activation (test_direct.DirectTests.test_profile_rotation_and_stale_activation) ... ok
+test_unix_transport (test_direct.DirectTests.test_unix_transport) ... skipped 'AF_UNIX blocked by host policy. Run on DGX.'
+test_window (test_direct.DirectTests.test_window) ... ok
+test_handoff (test_handoff.Handoff.test_handoff) ... ok
+test_archive_cas (test_management.Box.test_archive_cas) ... ok
+test_auth (test_management.Box.test_auth) ... ok
+test_case_archive (test_management.Box.test_case_archive) ... ok
+test_changed_profile (test_management.Box.test_changed_profile) ... ok
+test_destination_change (test_management.Box.test_destination_change) ... ok
+test_forti_host_binding (test_management.Box.test_forti_host_binding) ... ok
+test_fortigate (test_management.Box.test_fortigate) ... ok
+test_gap (test_management.Box.test_gap) ... ok
+test_jira (test_management.Box.test_jira) ... ok
+test_legacy_plan (test_management.Box.test_legacy_plan) ... ok
+test_limits_and_prompts (test_management.Box.test_limits_and_prompts) ... ok
+test_microsoft (test_management.Box.test_microsoft) ... ok
+test_other_database (test_management.Box.test_other_database) ... ok
+test_pages (test_management.Box.test_pages) ... ok
+test_permissions (test_management.Box.test_permissions) ... ok
+test_readback (test_management.Box.test_readback) ... ok
+test_replay (test_management.Box.test_replay) ... ok
+test_sas (test_management.Box.test_sas) ... ok
+test_write_lifetime (test_management.Box.test_write_lifetime) ... ok
+test_write_only (test_management.Box.test_write_only) ... ok
+test_certificate (test_powershell.PS.test_certificate) ... ok
+test_inventory_and_sentinel_scope (test_powershell.PS.test_inventory_and_sentinel_scope) ... ok
+test_secret_and_audience_cache (test_powershell.PS.test_secret_and_audience_cache) ... ok
+
+----------------------------------------------------------------------
+Ran 64 tests in 22.195s
+
+OK (skipped=1)
+SYNTHETIC | 3 cases | 19 simulated reviews | <temporary-directory>
+SYNTHETIC | 3 cases | 19 simulated reviews | <temporary-directory>

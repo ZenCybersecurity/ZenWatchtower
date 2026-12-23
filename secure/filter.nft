@@ -1,0 +1,22 @@
+table inet watchtower {
+ chain input {
+  type filter hook input priority -10; policy drop;
+  iifname "lo" accept
+  ct state invalid drop
+  ct state established,related accept
+  ip saddr __CIDR__ tcp dport {22,443} accept
+  ip protocol icmp icmp type { destination-unreachable, time-exceeded, parameter-problem } accept
+  meta l4proto ipv6-icmp icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } accept
+  udp sport 67 udp dport 68 accept
+ }
+ chain output {
+  type filter hook output priority -10; policy accept;
+  ip daddr 127.0.0.1 tcp dport 3000 meta skuid != { 0, __NGINX_UID__ } reject
+ }
+ chain forward {
+  type filter hook forward priority -10; policy drop;
+  ct state established,related accept
+  iifname "docker0" accept
+  iifname "br-*" accept
+ }
+}

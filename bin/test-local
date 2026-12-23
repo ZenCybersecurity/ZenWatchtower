@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Run only from a throw-away test copy. The model tests use TCP 18080 on loopback.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+command -v pwsh
+pwsh -NoLogo -NoProfile -NonInteractive -Command 'if ($PSVersionTable.PSVersion -lt [version]"7.5.0") { exit 1 }; $PSVersionTable.PSVersion'
+sha256sum --quiet -c SHA256SUMS
+python=${WT_TEST_PYTHON:-.venv/bin/python}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+"$python" -B -m unittest discover -s tests -v 2>&1 | tee "$tmp/report"
+"$python" -B -m watchtower demo --data "$tmp/synthetic"
+if grep -q 'skipped' "$tmp/report"; then echo "At least one test skipped. Repeat on the staging DGX.";exit 2;fi

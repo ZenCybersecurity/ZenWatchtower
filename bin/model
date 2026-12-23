@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Launch a single NVFP4 model with native MTP. Host must have NVIDIA Container Toolkit.
+set -euo pipefail
+[[ $EUID == 0 ]]
+base=/srv/watchtower-model
+image=vllm/vllm-openai@sha256:d835af2c76ac370346ada7d8e8e61152fbf0a401b03f7732be3039fb49951d67
+repo=atakans/Qwen4-35B-A3B-NVFP4
+case "${1:-}" in
+ fetch)
+    [[ ${2:-} =~ ^[0-9a-f]{40}$ ]] || { echo 'Specify reviewed 40-hex Hugging Face model commit';exit 1; }
+    [[ ! -e "$base/weights" && ! -e "$base/incoming" ]] || { echo "Refusing to overwrite model";exit 1; }
+    mkdir -p "$base"
+    docker pull "$image"
+    docker run --rm --entrypoint python -v "$base:/wt" "$image" -c 'from huggingface_hub import snapshot_download; import sys; snapshot_download(sys.argv[1],revision=sys.argv[2],local_dir="/wt/incoming",ignore_patterns=["*.bin","*.pt","*.pth","*.pkl"])' "$repo" "$2"
+    mv "$base/incoming" "$base/weights"
+    cd "$base"
+    echo "$repo $2 $image" > provenance
+    find weights -type f ! -path '*/.cache/*' -print0 | sort -z | xargs -0 sha256sum > weights.sha256
+    ;;
+ start)
+    cd "$base"
+    sha256sum -c --quiet weights.sha256
+    [[ -s weights/config.json ]]
+    n=${2:-1};[[ "$n" =~ ^[012]$ ]] || exit 2
+    extra=()
+    if [[ $n != 0 ]];then extra+=(--speculative-config "{\"method\":\"mtp\",\"num_speculative_tokens\":$n}");fi
+    docker network inspect watchtower-isolated >/dev/null 2>&1 || docker network create --internal watchtower-isolated
+    [[ $(docker network inspect -f '{{.Internal}}' watchtower-isolated) == true ]]
+    docker run -d --name wt-qwen --restart unless-stopped --network watchtower-isolated \
+      --gpus all --shm-size=12g --ulimit memlock=-1 --ulimit stack=67108864 \
+      --security-opt no-new-privileges -p 127.0.0.1:8000:8000 -v "$base/weights:/model:ro" \
+      -e HF_HUB_OFFLINE=1 -e VLLM_NO_USAGE_STATS=1 -e VLLM_ENGINE_READY_TIMEOUT_S=1800 \
+      -e VLLM_USE_RUST_FRONTEND=0 "$image" /model --served-model-name qwen4 \
+      --trust-remote-code --language-model-only --reasoning-parser qwen4 \
+      --kv-cache-dtype fp8 --attention-config.indexer_kv_dtype fp8 \
+      --gpu-memory-utilization 0.62 --max-model-len 32768 --max-num-seqs 12 \
+      --max-num-batched-tokens 8192 --enable-prefix-caching --enable-chunked-prefill \
+      --engram-config '{"disk_offload":true}' "${extra[@]}"
+    ;;
+ stop) docker stop wt-qwen && docker rm wt-qwen ;;
+ check) curl -fsS http://127.0.0.1:8000/v1/models; echo; /usr/local/bin/wt model-test ;;
+ *) echo "model fetch COMMIT | start [0|1|2] | stop | check";exit 2 ;;
+esac

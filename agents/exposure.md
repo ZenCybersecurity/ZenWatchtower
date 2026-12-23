@@ -1,0 +1,1 @@
+Review previous and current configuration. Explain which public exposure indicators changed. Flag missing routing, firewall or policy evidence. Do not infer confirmed internet reachability from configuration alone.

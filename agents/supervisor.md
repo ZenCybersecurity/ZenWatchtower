@@ -1,0 +1,1 @@
+Review contradictions, failed jobs, missing data and evidence quality. Give the analyst a compact decision and next step. Preserve uncertainty. Do not override severity, suppress alerts or close a case.

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $EUID == 0 ]]
+cd /opt/watchtower/grafana
+systemctl is-active --quiet watchtower-firewall || { echo "Apply the network policy first"; exit 1; }
+fqdn=$(cat /etc/watchtower/fqdn)
+# Resolve both tags once. Preserve these exact image references across replicas.
+if [[ ! -s /etc/watchtower/images.lock ]];then
+    docker pull grafana/grafana:latest
+    docker pull prom/prometheus:latest
+    docker image inspect --format '{{index .RepoDigests 0}}' grafana/grafana:latest prom/prometheus:latest > /etc/watchtower/images.lock
+fi
+mapfile -t images < /etc/watchtower/images.lock
+[[ ${images[0]} =~ ^grafana/grafana@sha256:[0-9a-f]{64}$ && ${images[1]} =~ ^prom/prometheus@sha256:[0-9a-f]{64}$ ]]
+docker run -d --name wt-prom --restart unless-stopped --network host --security-opt no-new-privileges \
+  -v "$PWD/prometheus.yml:/etc/prometheus/prometheus.yml:ro" -v wt-timeseries:/prometheus "${images[1]}" \
+  --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=48h --storage.tsdb.retention.size=2GB --web.listen-address=127.0.0.1:9090
+docker run -d --name wt-grafana --restart unless-stopped --network host --security-opt no-new-privileges \
+  -v "$PWD/provisioning:/etc/grafana/provisioning:ro" -v "$PWD/boards:/etc/wt-boards:ro" --tmpfs /var/lib/grafana:rw,uid=472,gid=472,size=256m \
+  -e GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION=true -e GF_AUTH_DISABLE_LOGIN_FORM=true -e GF_AUTH_BASIC_ENABLED=false \
+  -e GF_AUTH_PROXY_ENABLED=true -e GF_AUTH_PROXY_HEADER_NAME=X-WEBAUTH-USER -e GF_AUTH_PROXY_WHITELIST=127.0.0.1 \
+  -e GF_AUTH_PROXY_AUTO_SIGN_UP=true -e GF_AUTH_PROXY_ENABLE_LOGIN_TOKEN=false -e GF_USERS_AUTO_ASSIGN_ORG_ROLE=Viewer \
+  -e GF_SERVER_ROOT_URL="https://$fqdn/grafana/" -e GF_SERVER_SERVE_FROM_SUB_PATH=true -e GF_SECURITY_COOKIE_SECURE=true \
+  -e GF_SECURITY_COOKIE_SAMESITE=strict -e GF_PLUGINS_PREINSTALL_DISABLED=true -e GF_LIVE_MAX_CONNECTIONS=0 \
+  -e GF_SERVER_HTTP_ADDR=127.0.0.1 -e GF_USERS_ALLOW_SIGN_UP=false -e GF_AUTH_ANONYMOUS_ENABLED=false \
+  -e GF_ANALYTICS_REPORTING_ENABLED=false -e GF_ANALYTICS_CHECK_FOR_UPDATES=false \
+  -e GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/wt-boards/soc.json "${images[0]}"

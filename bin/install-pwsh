@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Install a previously downloaded Microsoft release; verify pinned digest locally.
+set -euo pipefail
+[[ $EUID -eq 0 && $(uname -m) == aarch64 && $# == 1 ]] || { echo "sudo bin/install-pwsh powershell-7.6.10-linux-arm64.tar.gz (ARM64 only)"; exit 1; }
+target=/opt/microsoft/powershell/7.6.10
+[[ ! -e $target && ! -e /usr/local/bin/pwsh && ! -L /usr/local/bin/pwsh ]] || { echo "Check existing installation";exit 1; }
+umask 022
+mkdir -p /opt/microsoft/powershell /usr/local/bin
+work=$(mktemp -d /opt/microsoft/powershell/.install.XXXXXXXX)
+trap 'rm -rf "$work"' EXIT
+cp -- "$1" "$work/pwsh.tgz"
+echo "439432cdecf4418413b9a8f547e3ab4d9b40e8e4258913ec3d15fc92c67a9235  $work/pwsh.tgz" | sha256sum -c -
+mkdir "$work/new"
+tar --no-same-owner -xzf "$work/pwsh.tgz" -C "$work/new"
+chmod +x "$work/new/pwsh"
+"$work/new/pwsh" -NoLogo -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion'
+mv -T "$work/new" "$target"
+ln -s "$target/pwsh" /usr/local/bin/pwsh

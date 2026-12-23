@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ulimit -c 0
+[[ $EUID -eq 0 && $# == 1 ]] || { echo "sudo bin/enrol-ms /absolute/path/site.json"; exit 1; }
+input=$(realpath "$1")
+cd /opt/watchtower
+exec env -i PATH=/usr/bin:/bin LANG=C.UTF-8 .venv/bin/python -B -m watchtower.enrol "$input"

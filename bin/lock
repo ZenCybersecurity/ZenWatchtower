@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Stops future jobs and closes the two HTTPS applications.
+set -euo pipefail
+[[ $EUID == 0 ]]
+systemctl stop watchtower-edge watchtower-ui watchtower watchtower-ms
+rm -f /run/watchtower-edge/site.{new,key}
+if [[ -d /run/wt-unlock ]];then
+    find /run/wt-unlock -maxdepth 1 -type f -delete
+fi
+echo "Service keys removed from /run. The data volume is still mounted."

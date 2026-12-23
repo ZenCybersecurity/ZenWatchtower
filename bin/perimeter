@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Run only from a physical or out-of-band console, on a dedicated host.
+set -euo pipefail
+[[ $EUID == 0 ]]
+cd /opt/watchtower
+cidr=${1:?management IPv4 CIDR}
+op=${2:?local operator username}
+[[ "$op" =~ ^[a-z][a-z0-9_-]{0,30}$ && "$op" != root ]]
+id "$op" >/dev/null
+python3 - "$cidr" <<'PY'
+import ipaddress,sys
+net=ipaddress.IPv4Network(sys.argv[1])
+if net.prefixlen<16 or not any(net.subnet_of(ipaddress.IPv4Network(c)) for c in ("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16")):raise SystemExit("Use a private management subnet /16 or smaller")
+PY
+home=$(getent passwd "$op"|cut -d: -f6)
+grep -Eq '(^| )sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh.com ' "$home/.ssh/authorized_keys" || { echo "Install and test a user-verifying FIDO2 key first";exit 1; }
+sshd_file=/etc/ssh/sshd_config.d/00-watchtower.conf
+[[ ! -e "$sshd_file" && ! -e /etc/watchtower/filter.nft ]]
+sed "s/__OPERATOR__/$op/g" secure/sshd.conf >/etc/watchtower/ssh.candidate
+sed -e "s|__CIDR__|$cidr|g" -e "s/__NGINX_UID__/$(id -u www-data)/g" secure/filter.nft >/etc/watchtower/filter.candidate
+nft -c -f /etc/watchtower/filter.candidate
+echo "Only $cidr to ports 22 and 443. SSH requires a verified FIDO key for $op."
+[[ ${3:-} == apply-from-console ]] || { echo "Dry run. See runbook.";exit 0; }
+install -m 0644 /etc/watchtower/ssh.candidate "$sshd_file"
+trap 'rm -f "$sshd_file"; systemctl reload ssh || true; nft delete table inet watchtower || true; rm -f /etc/watchtower/filter.nft' ERR
+/usr/sbin/sshd -t
+/usr/sbin/sshd -T | grep '^pubkeyauthoptions .*verify-required'
+/usr/sbin/sshd -T | grep -Fx "allowusers $op"
+/usr/sbin/sshd -T | grep -Fx 'pubkeyacceptedalgorithms sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com'
+install -m 0600 /etc/watchtower/filter.candidate /etc/watchtower/filter.nft
+systemctl enable --now watchtower-firewall.service
+systemctl reload-or-restart ssh
+trap - ERR
+echo "Keep this console open. Verify a new session and check nft list table inet watchtower."

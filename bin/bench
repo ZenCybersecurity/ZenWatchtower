@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Use a clean, idle staging appliance. Synthetic prompts only.
+out=${1:?output directory required}
+mkdir -p "$out"
+docker inspect --format '{{.Image}} {{json .Args}}' wt-qwen > "$out/engine.txt"
+for tokens in 2048 8192; do
+ for c in 1 4 8 10; do
+   docker exec wt-qwen vllm bench serve --backend openai-chat --endpoint /v1/chat/completions \
+   --model qwen4 --tokenizer /model --trust-remote-code --dataset-name random \
+   --random-input-len "$tokens" --random-output-len 256 --num-prompts 40 \
+   --max-concurrency "$c" --ignore-eos --percentile-metrics ttft,tpot,e2el --metric-percentiles 50,95,99 \
+    | tee "$out/in${tokens}-c$c.log"
+ done
+done

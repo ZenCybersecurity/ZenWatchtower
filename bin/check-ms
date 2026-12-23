@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Post-install smoke test. Never prints application credentials.
+set -euo pipefail
+[[ $EUID -eq 0 ]]
+cd /opt/watchtower
+systemctl is-active --quiet watchtower-ms.service
+test -S /run/watchtower-ms/direct.sock
+runuser -u wtbox -- test ! -r /etc/watchtower/ms.cred
+runuser -u wtbox -- test ! -r /run/credentials/watchtower-ms.service/ms.json
+runuser -u wtcollect -- test ! -r /run/wt-unlock/master
+runuser -u wtcollect -- test ! -r /var/lib/watchtower/config.db
+runuser -u wtbox -- env -i PATH=/usr/bin:/bin LANG=C.UTF-8 .venv/bin/python -B - <<'PY'
+from watchtower import vault
+from watchtower.mswire import transport
+from watchtower.core import now
+cfg=vault.config()
+p=transport(cfg,{"op":"profile"})
+if not cfg["binding"] or p["binding"]!=cfg["binding"] or p["tenant"]!=cfg["tenant"]:
+    raise SystemExit("Validate the tenant and bind the local profile")
+for k,a in p["apps"].items():
+    n=(a["expires"]-now())//86400
+    print(k, a["mode"], n,"days left")
+    if n<0:raise SystemExit("expired")
+d=transport(cfg,{"op":"discover"})
+if set(d["approved"])-{r["workspace"] for r in d["visible"]}:raise SystemExit("missing workspace")
+print("Local IPC and scope OK. Check each API and recent events using the reviewed source plan.")
+PY

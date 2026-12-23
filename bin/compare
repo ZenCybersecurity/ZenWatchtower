@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Explicitly run on staging with no running inference service.
+set -euo pipefail
+[[ $EUID == 0 ]]
+cd /opt/watchtower
+if systemctl is-active --quiet watchtower || docker inspect wt-qwen >/dev/null 2>&1;then echo "Stop staging services first";exit 1;fi
+out=$(mktemp -d /var/tmp/wt-comparison.XXXXXX)
+echo "$out"
+for n in 1 0 2;do
+    bin/model start "$n"
+    trap 'bin/model stop' EXIT
+    timeout 1800 bash -c 'until curl -sf http://127.0.0.1:8000/health >/dev/null; do sleep 10;done'
+    runuser -u wtbox -- env -i PATH=/usr/bin:/bin HOME=/var/lib/watchtower LANGSMITH_TRACING=false .venv/bin/python -B -m watchtower.benchmark > "$out/mtp-$n.json"
+    bin/model stop
+    trap - EXIT
+done
+python3 - "$out" <<'PY'
+import json,pathlib,sys
+scores=[]
+for path in pathlib.Path(sys.argv[1]).glob("mtp-*.json"):
+    for run in json.loads(path.read_text()):
+        if run['failures']==0 and run['p95']<120:
+            scores.append((run["valid_reviews_per_min"],path.stem,run['concurrency'],run['p95']))
+if not scores:sys.exit("No eligible profile. Inspect failures.")
+print("Best valid reviews/min, profile, workers, p95 seconds:",max(scores))
+PY

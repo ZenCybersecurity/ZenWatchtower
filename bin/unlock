@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ $EUID == 0 ]]
+cd /opt/watchtower
+[[ $(findmnt -no FSTYPE -T /run) == tmpfs ]] || { echo '/run must be tmpfs';exit 1; }
+[[ -z $(swapon --noheadings --show=NAME | grep -v '^/dev/zram' || true) ]] || { echo "Remove disk swap before unlocking"; exit 1; }
+install -d -o wtbox -g wtbox -m 0700 /run/wt-unlock
+install -d -o root -g root -m 0700 /run/watchtower-edge
+ulimit -c 0
+umask 077
+op=${1:-unlock}
+[[ "$op" == init || "$op" == unlock ]]
+/usr/local/bin/wt vault "$op"
+if [[ $op == init ]];then echo "Enrol an administrator with wt vault user NAME admin";exit;fi
+systemctl is-active --quiet watchtower-firewall || { echo "Apply the network policy first"; exit 1; }
+grep -q '^-----BEGIN ENCRYPTED PRIVATE KEY-----' /etc/watchtower/site.key.enc || { echo "Require an encrypted PKCS#8 key";exit 1; }
+openssl pkey -in /etc/watchtower/site.key.enc -out /run/watchtower-edge/site.new
+mv /run/watchtower-edge/site.{new,key}
+systemctl restart watchtower-ms
+systemctl restart watchtower watchtower-ui watchtower-edge

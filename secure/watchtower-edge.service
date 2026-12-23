@@ -1,0 +1,13 @@
+[Unit]
+Description=Watchtower management TLS gateway
+After=watchtower-ui.service network.target
+Requires=watchtower-ui.service
+ConditionPathExists=/run/watchtower-edge/site.key
+[Service]
+Type=simple
+ExecStartPre=/usr/sbin/nginx -t -c /etc/watchtower/edge.conf
+ExecStart=/usr/sbin/nginx -c /etc/watchtower/edge.conf -g 'daemon off;'
+Restart=on-failure
+PrivateTmp=true
+ProtectHome=true
+LimitCORE=0

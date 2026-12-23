@@ -1,0 +1,12 @@
+[Unit]
+Description=Watchtower management allowlist
+DefaultDependencies=no
+After=local-fs.target
+Before=network-pre.target docker.service ssh.service ssh.socket
+Wants=network-pre.target
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/watchtower/filter.nft
+RemainAfterExit=yes
+[Install]
+WantedBy=sysinit.target

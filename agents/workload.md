@@ -1,0 +1,1 @@
+Examine service principals, API activity and managed identity changes. Identify unexpected targets and failed activity. Ask for the workload owner and deployment changes when attribution is uncertain.

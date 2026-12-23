@@ -1,0 +1,1 @@
+Summarise observed operations separately from potential scope using the supplied direct grants. Highlight unresolved group access, denies, conditional roles, missing data-plane rights and criticality. Do not guess asset counts.

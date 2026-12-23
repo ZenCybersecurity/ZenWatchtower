@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ulimit -c 0
+[[ $EUID -eq 0 && $# == 3 ]] || { echo "sudo bin/migrate-020 SOURCE NEW_DEST TENANT";exit 1; }
+for unit in watchtower watchtower-ms watchtower-ui watchtower-edge; do
+  [[ $(systemctl show -p ActiveState --value "$unit") == inactive ]] || { echo "Stop services with bin/lock";exit 1; }
+done
+src=$(realpath "$1")
+dest=$(realpath -m "$2")
+cd /opt/watchtower
+exec env -i PATH=/usr/bin:/bin LANG=C.UTF-8 .venv/bin/python -B -m watchtower.migrate "$src" "$dest" "$3"

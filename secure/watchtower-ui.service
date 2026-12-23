@@ -1,0 +1,27 @@
+[Unit]
+Description=Watchtower MFA and management
+After=network.target
+ConditionPathExists=/run/wt-unlock/master
+[Service]
+User=wtbox
+Group=www-data
+SupplementaryGroups=wtbox
+WorkingDirectory=/opt/watchtower
+RuntimeDirectory=watchtower-ui
+RuntimeDirectoryMode=0750
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/watchtower/.venv/bin/gunicorn --no-control-socket --workers 2 --threads 2 --timeout 90 --limit-request-line 4094 --umask 7 --bind unix:/run/watchtower-ui/admin.sock 'watchtower.admin:create_app()'
+Restart=on-failure
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+ReadWritePaths=/var/lib/watchtower /run/watchtower-ui
+LimitCORE=0
+[Install]
+WantedBy=multi-user.target
